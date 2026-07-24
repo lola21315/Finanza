@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Balance — Mis Cuentas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1410;
+    --surface:#161D17;
+    --surface-2:#1E2A1D;
+    --line:#2C3A28;
+    --line-soft:#242F20;
+    --paper:#F1EEE3;
+    --muted:#8B9484;
+    --muted-2:#69726280;
+    --positive:#7ED957;
+    --positive-dim:#7ED95722;
+    --negative:#FF6B5C;
+    --negative-dim:#FF6B5C22;
+    --gold:#D4AF37;
+    --radius:16px;
+    --font-ui:'Manrope', system-ui, sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--font-ui);
+    min-height:100vh;
+    min-height:100dvh;
+    background-image:
+      radial-gradient(circle at 20% 0%, #1a2416 0%, transparent 45%),
+      radial-gradient(circle at 100% 100%, #16200f 0%, transparent 50%);
+  }
+  ::selection{background:var(--gold); color:var(--ink);}
+  .app{
+    max-width:1080px;
+    margin:0 auto;
+    padding:20px 16px 120px;
+  }
+  @media (min-width:860px){
+    .app{padding:36px 32px 60px;}
+    .grid{
+      display:grid;
+      grid-template-columns:360px 1fr;
+      gap:28px;
+      align-items:start;
+    }
+    .sticky-col{position:sticky; top:32px;}
+  }
+
+  /* HEADER */
+  header.top{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:20px;
+  }
+  header.top .brand{
+    display:flex; align-items:baseline; gap:8px;
+  }
+  header.top .brand .mark{
+    font-family:var(--font-mono); font-weight:700; font-size:13px;
+    color:var(--gold); letter-spacing:0.12em;
+  }
+  header.top h1{
+    font-size:19px; margin:0; font-weight:800; letter-spacing:-0.01em;
+  }
+  header.top .status{
+    font-size:11px; color:var(--muted); font-family:var(--font-mono);
+    display:flex; align-items:center; gap:6px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%; background:var(--positive); box-shadow:0 0 0 3px var(--positive-dim);}
+  .dot.off{background:var(--muted); box-shadow:none;}
+
+  /* BALANCE CARD */
+  .balance-card{
+    background:linear-gradient(155deg, var(--surface-2), var(--surface));
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:26px 22px;
+    position:relative;
+    overflow:hidden;
+    margin-bottom:18px;
+  }
+  .balance-card::before{
+    content:'';
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(180deg, transparent, transparent 27px, var(--line-soft) 28px);
+    opacity:0.5; pointer-events:none;
+  }
+  .balance-tabs{
+    display:flex; gap:4px; position:relative; z-index:1; margin-bottom:18px;
+    background:#00000030; border-radius:10px; padding:3px; width:fit-content;
+  }
+  .balance-tabs button{
+    border:none; background:transparent; color:var(--muted);
+    font-family:var(--font-ui); font-weight:700; font-size:11.5px;
+    letter-spacing:0.04em; text-transform:uppercase;
+    padding:7px 13px; border-radius:8px; cursor:pointer;
+    transition:all .18s ease;
+  }
+  .balance-tabs button.active{background:var(--surface); color:var(--paper);}
+
+  .balance-row{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:14px;
+    position:relative; z-index:1;
+  }
+  .balance-main .eyebrow{
+    font-size:11px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:0.14em; font-weight:700; margin-bottom:6px;
+  }
+  .balance-main .amount{
+    font-family:var(--font-mono); font-weight:700;
+    font-size:42px; line-height:1; letter-spacing:-0.02em;
+    font-variant-numeric:tabular-nums;
+    transition:color .2s ease;
+  }
+  .balance-main .amount.positive{color:var(--positive);}
+  .balance-main .amount.negative{color:var(--negative);}
+
+  .stamp{
+    font-family:var(--font-mono); font-weight:700; font-size:11px;
+    letter-spacing:0.1em; text-transform:uppercase;
+    border:2px dashed currentColor; border-radius:8px;
+    padding:6px 10px; transform:rotate(-6deg);
+    white-space:nowrap;
+  }
+  .stamp.positive{color:var(--positive);}
+  .stamp.negative{color:var(--negative);}
+
+  .mini-stats{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    margin-top:20px; position:relative; z-index:1;
+  }
+  .mini-stat{
+    background:#00000025; border:1px solid var(--line-soft); border-radius:12px;
+    padding:10px 12px;
+  }
+  .mini-stat .label{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; font-weight:700;}
+  .mini-stat .val{font-family:var(--font-mono); font-size:17px; font-weight:600; margin-top:3px; font-variant-numeric:tabular-nums;}
+  .mini-stat .val.in{color:var(--positive);}
+  .mini-stat .val.out{color:var(--negative);}
+
+  /* LIST */
+  .section-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.12em;
+    color:var(--muted); font-weight:700; margin:22px 0 10px; padding:0 2px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .day-group{margin-bottom:6px;}
+  .day-head{
+    font-family:var(--font-mono); font-size:11.5px; color:var(--muted);
+    padding:10px 2px 6px; display:flex; justify-content:space-between;
+  }
+  .day-head b{color:var(--paper); font-weight:600;}
+
+  .mov{
+    display:flex; align-items:center; gap:12px;
+    background:var(--surface); border:1px solid var(--line-soft);
+    border-radius:14px; padding:13px 12px; margin-bottom:8px;
+    position:relative;
+  }
+  .mov .cat-icon{
+    width:38px; height:38px; border-radius:10px; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+    background:var(--surface-2); border:1px solid var(--line-soft);
+  }
+  .mov .info{flex:1; min-width:0;}
+  .mov .desc{font-size:13.5px; font-weight:600; color:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mov .cat{font-size:11px; color:var(--muted); margin-top:1px;}
+  .mov .ledger-rule{width:1px; align-self:stretch; background:var(--line); margin:0 2px;}
+  .mov .amount{
+    font-family:var(--font-mono); font-weight:600; font-size:14.5px;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .mov .amount.in{color:var(--positive);}
+  .mov .amount.out{color:var(--negative);}
+  .mov .del{
+    background:none; border:none; color:var(--muted-2); cursor:pointer;
+    font-size:15px; padding:4px 2px; flex:none; transition:color .15s;
+  }
+  .mov .del:hover{color:var(--negative);}
+
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--muted);
+  }
+  .empty .glyph{font-size:30px; margin-bottom:10px; opacity:0.6;}
+  .empty p{font-size:13.5px; margin:0; line-height:1.5;}
+
+  /* FAB */
+  .fab{
+    position:fixed; right:18px; bottom:22px; z-index:40;
+    width:58px; height:58px; border-radius:50%;
+    background:var(--positive); color:#0E1410;
+    border:none; font-size:28px; font-weight:400;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px #7ed95744, 0 2px 8px #00000055;
+    cursor:pointer; transition:transform .15s ease;
+  }
+  .fab:active{transform:scale(0.92);}
+  @media (min-width:860px){ .fab{right:40px; bottom:36px;} }
+
+  /* SHEET / MODAL */
+  .overlay{
+    position:fixed; inset:0; background:#00000090; backdrop-filter:blur(2px);
+    z-index:50; display:none; align-items:flex-end; justify-content:center;
+  }
+  .overlay.open{display:flex;}
+  @media (min-width:860px){ .overlay{align-items:center;} }
+
+  .sheet{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:20px 20px 0 0; width:100%; max-width:480px;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:92vh; overflow-y:auto;
+    animation:slideUp .22s ease;
+  }
+  @media (min-width:860px){ .sheet{border-radius:20px; max-height:88vh;} }
+  @keyframes slideUp{from{transform:translateY(24px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+
+  .sheet-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .sheet-head h2{margin:0; font-size:17px; font-weight:800;}
+  .sheet-head .close{background:none; border:none; color:var(--muted); font-size:22px; cursor:pointer; line-height:1; padding:4px;}
+
+  .type-toggle{display:flex; gap:8px; margin-bottom:16px;}
+  .type-toggle button{
+    flex:1; padding:12px; border-radius:12px; border:1.5px solid var(--line);
+    background:var(--surface-2); color:var(--muted); font-family:var(--font-ui);
+    font-weight:700; font-size:13.5px; cursor:pointer; transition:all .15s;
+  }
+  .type-toggle button.active.gasto{border-color:var(--negative); color:var(--negative); background:var(--negative-dim);}
+  .type-toggle button.active.ingreso{border-color:var(--positive); color:var(--positive); background:var(--positive-dim);}
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--muted); font-weight:700; margin-bottom:6px;
+  }
+  .field input, .field textarea, .field select{
+    width:100%; background:var(--surface-2); border:1.5px solid var(--line);
+    border-radius:10px; padding:11px 12px; color:var(--paper);
+    font-family:var(--font-ui); font-size:14.5px; outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus{border-color:var(--gold);}
+  .field .amount-input{font-family:var(--font-mono); font-size:20px; font-weight:600;}
+
+  .chip-row{display:flex; flex-wrap:wrap; gap:7px; margin-top:8px;}
+  .chip{
+    padding:6px 12px; border-radius:20px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--muted); font-size:12px;
+    cursor:pointer; font-weight:600; transition:all .15s;
+  }
+  .chip.active{border-color:var(--gold); color:var(--gold); background:#D4AF3718;}
+
+  .scan-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:12px; border-radius:12px; margin-bottom:16px;
+    border:1.5px dashed var(--line); background:transparent; color:var(--muted);
+    font-family:var(--font-ui); font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .scan-btn:active{background:var(--surface-2);}
+  .scan-btn.busy{color:var(--gold); border-color:var(--gold);}
+
+  .submit-btn{
+    width:100%; padding:14px; border-radius:12px; border:none;
+    background:var(--paper); color:var(--ink); font-family:var(--font-ui);
+    font-weight:800; font-size:14.5px; cursor:pointer; margin-top:6px;
+  }
+  .submit-btn:disabled{opacity:0.5;}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    background:var(--surface-2); border:1px solid var(--line); color:var(--paper);
+    padding:10px 16px; border-radius:10px; font-size:13px; z-index:60;
+    opacity:0; pointer-events:none; transition:opacity .25s, bottom .25s;
+    font-weight:600; max-width:88vw; text-align:center;
+  }
+  .toast.show{opacity:1; bottom:100px;}
+
+  #camera-input{display:none;}
+
+  .spinner{
+    width:14px; height:14px; border-radius:50%;
+    border:2px solid currentColor; border-top-color:transparent;
+    animation:spin .7s linear infinite; display:inline-block;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark">$</span>
+      <h1>Balance</h1>
+    </div>
+    <div class="status" id="conn-status">
+      <span class="dot off" id="conn-dot"></span>
+      <span id="conn-text">conectando…</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="sticky-col">
+      <div class="balance-card">
+        <div class="balance-tabs">
+          <button data-range="dia" class="active">Hoy</button>
+          <button data-range="semana">Semana</button>
+          <button data-range="mes">Mes</button>
+        </div>
+        <div class="balance-row">
+          <div class="balance-main">
+            <div class="eyebrow" id="range-label">Balance de hoy</div>
+            <div class="amount" id="balance-amount">$0,00</div>
+          </div>
+          <div class="stamp" id="balance-stamp">EN CERO</div>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <div class="label">Ingresos</div>
+            <div class="val in" id="stat-ingresos">$0,00</div>
+          </div>
+          <div class="mini-stat">
+            <div class="label">Gastos</div>
+            <div class="val out" id="stat-gastos">$0,00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">
+        <span>Movimientos</span>
+        <span id="mov-count"></span>
+      </div>
+      <div id="list-container">
+        <div class="empty">
+          <div class="glyph">📒</div>
+          <p>Cargando tus movimientos…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<button class="fab" id="open-add">+</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Nuevo movimiento</h2>
+      <button class="close" id="close-sheet">×</button>
+    </div>
+
+    <button class="scan-btn" id="scan-btn">📷 Escanear factura</button>
+    <input type="file" id="camera-input" accept="image/*" capture="environment">
+
+    <div class="type-toggle">
+      <button type="button" class="active gasto" data-tipo="gasto">− Gasto</button>
+      <button type="button" class="ingreso" data-tipo="ingreso">+ Ingreso</button>
+    </div>
+
+    <div class="field">
+      <label>Monto</label>
+      <input type="number" inputmode="decimal" step="0.01" class="amount-input" id="f-monto" placeholder="0.00">
+    </div>
+
+    <div class="field">
+      <label>Descripción</label>
+      <input type="text" id="f-desc" placeholder="Ej. Pago cliente / Hosting mensual">
+    </div>
+
+    <div class="field">
+      <label>Categoría</label>
+      <div class="chip-row" id="chip-row"></div>
+    </div>
+
+    <div class="field">
+      <label>Fecha</label>
+      <input type="date" id="f-fecha">
+    </div>
+
+    <button class="submit-btn" id="submit-btn">Guardar movimiento</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://omjtureznpwhahsykdjh.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_GN8QXVY2COrs8Oi_z35hRw_B67TFbIz';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const CATS_GASTO = ['Hosting/Dominio', 'Software', 'Comida', 'Transporte', 'Herramientas', 'Otro'];
+const CATS_INGRESO = ['Cliente web', 'Diseño', 'Mantenimiento', 'Consultoría', 'Otro'];
+
+let movimientos = [];
+let currentRange = 'dia';
+let currentTipo = 'gasto';
+let currentCat = CATS_GASTO[0];
+let editingScanData = null;
+
+const $ = (sel) => document.querySelector(sel);
+const fmt = (n) => {
+  const neg = n < 0;
+  const v = Math.abs(n).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (neg ? '-$' : '$') + v;
+};
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function setConn(ok) {
+  $('#conn-dot').classList.toggle('off', !ok);
+  $('#conn-text').textContent = ok ? 'sincronizado' : 'sin conexión';
+}
+
+async function fetchMovimientos() {
+  const { data, error } = await supabase
+    .from('movimientos')
+    .select('*')
+    .order('fecha', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error(error);
+    setConn(false);
+    $('#list-container').innerHTML = `<div class="empty"><div class="glyph">⚠️</div><p>No pude conectar con la base de datos.<br>Verifica que la tabla <b>movimientos</b> exista en Supabase.</p></div>`;
+    return;
+  }
+  setConn(true);
+  movimientos = data || [];
+  render();
+}
+
+function rangeStart(range) {
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  if (range === 'dia') return d;
+  if (range === 'semana') { const day = d.getDay(); const diff = (day === 0 ? 6 : day - 1); d.setDate(d.getDate() - diff); return d; }
+  if (range === 'mes') { d.setDate(1); return d; }
+  return d;
+}
+
+function computeStats() {
+  const start = rangeStart(currentRange);
+  const startStr = start.toISOString().slice(0,10);
+  const relevant = movimientos.filter(m => m.fecha >= startStr);
+  let ingresos = 0, gastos = 0;
+  relevant.forEach(m => {
+    if (m.tipo === 'ingreso') ingresos += Number(m.monto);
+    else gastos += Number(m.monto);
+  });
+  return { ingresos, gastos, balance: ingresos - gastos };
+}
+
+function renderBalance() {
+  const { ingresos, gastos, balance } = computeStats();
+  const labelMap = { dia: 'Balance de hoy', semana: 'Balance de la semana', mes: 'Balance del mes' };
+  $('#range-label').textContent = labelMap[currentRange];
+  const amtEl = $('#balance-amount');
+  amtEl.textContent = fmt(balance);
+  amtEl.className = 'amount ' + (balance >= 0 ? 'positive' : 'negative');
+  const stampEl = $('#balance-stamp');
+  if (balance > 0) { stampEl.textContent = 'EN POSITIVO'; stampEl.className = 'stamp positive'; }
+  else if (balance < 0) { stampEl.textContent = 'EN NEGATIVO'; stampEl.className = 'stamp negative'; }
+  else { stampEl.textContent = 'EN CERO'; stampEl.className = 'stamp'; }
+  $('#stat-ingresos').textContent = fmt(ingresos);
+  $('#stat-gastos').textContent = fmt(gastos);
+}
+
+function catIcon(cat) {
+  const map = {
+    'Hosting/Dominio': '🌐', 'Software': '💻', 'Comida': '🍽️', 'Transporte': '🚗',
+    'Herramientas': '🛠️', 'Cliente web': '🧾', 'Diseño': '🎨', 'Mantenimiento': '🔧',
+    'Consultoría': '💬', 'Otro': '•'
+  };
+  return map[cat] || '•';
+}
+
+function formatDayLabel(fecha) {
+  const d = new Date(fecha + 'T00:00:00');
+  const today = todayStr();
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  const yestStr = yest.toISOString().slice(0,10);
+  if (fecha === today) return 'Hoy';
+  if (fecha === yestStr) return 'Ayer';
+  return d.toLocaleDateString('es-VE', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+
+function renderList() {
+  const container = $('#list-container');
+  if (!movimientos.length) {
+    container.innerHTML = `<div class="empty"><div class="glyph">📒</div><p>Todavía no hay movimientos.<br>Toca el botón + para registrar el primero.</p></div>`;
+    $('#mov-count').textContent = '';
+    return;
+  }
+  $('#mov-count').textContent = movimientos.length + ' registrados';
+
+  const groups = {};
+  movimientos.forEach(m => { (groups[m.fecha] = groups[m.fecha] || []).push(m); });
+  const dates = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  let html = '';
+  dates.forEach(fecha => {
+    const items = groups[fecha];
+    const dayTotal = items.reduce((acc, m) => acc + (m.tipo === 'ingreso' ? Number(m.monto) : -Number(m.monto)), 0);
+    html += `<div class="day-group">
+      <div class="day-head"><b>${formatDayLabel(fecha)}</b><span style="color:${dayTotal>=0?'var(--positive)':'var(--negative)'}">${fmt(dayTotal)}</span></div>`;
+    items.forEach(m => {
+      const isIn = m.tipo === 'ingreso';
+      html += `<div class="mov" data-id="${m.id}">
+        <div class="cat-icon">${catIcon(m.categoria)}</div>
+        <div class="info">
+          <div class="desc">${escapeHtml(m.descripcion || m.categoria || 'Sin descripción')}</div>
+          <div class="cat">${escapeHtml(m.categoria || '')}</div>
+        </div>
+        <div class="ledger-rule"></div>
+        <div class="amount ${isIn?'in':'out'}">${isIn?'+':'−'}${fmt(Math.abs(m.monto)).replace('$','$')}</div>
+        <button class="del" data-id="${m.id}" title="Eliminar">🗑</button>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
+
+  container.querySelectorAll('.del').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const id = e.currentTarget.getAttribute('data-id');
+      if (!confirm('¿Eliminar este movimiento?')) return;
+      const { error } = await supabase.from('movimientos').delete().eq('id', id);
+      if (error) { showToast('Error al eliminar'); return; }
+      movimientos = movimientos.filter(m => m.id !== id);
+      render();
+      showToast('Movimiento eliminado');
+    });
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function render() {
+  renderBalance();
+  renderList();
+}
+
+// Range tabs
+document.querySelectorAll('.balance-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.balance-tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRange = btn.getAttribute('data-range');
+    renderBalance();
+  });
+});
+
+// Sheet open/close
+function renderChips() {
+  const cats = currentTipo === 'gasto' ? CATS_GASTO : CATS_INGRESO;
+  if (!cats.includes(currentCat)) currentCat = cats[0];
+  $('#chip-row').innerHTML = cats.map(c =>
+    `<span class="chip ${c===currentCat?'active':''}" data-cat="${c}">${c}</span>`
+  ).join('');
+  $('#chip-row').querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      currentCat = chip.getAttribute('data-cat');
+      renderChips();
+    });
+  });
+}
+
+function openSheet() {
+  $('#overlay').classList.add('open');
+  $('#f-fecha').value = todayStr();
+  $('#f-monto').value = '';
+  $('#f-desc').value = '';
+  editingScanData = null;
+  $('#scan-btn').textContent = '📷 Escanear factura';
+  $('#scan-btn').classList.remove('busy');
+  renderChips();
+}
+function closeSheet() { $('#overlay').classList.remove('open'); }
+
+$('#open-add').addEventListener('click', openSheet);
+$('#close-sheet').addEventListener('click', closeSheet);
+$('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeSheet(); });
+
+document.querySelectorAll('.type-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.type-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTipo = btn.getAttribute('data-tipo');
+    renderChips();
+  });
+});
+
+// Submit
+$('#submit-btn').addEventListener('click', async () => {
+  const monto = parseFloat($('#f-monto').value);
+  const descripcion = $('#f-desc').value.trim();
+  const fecha = $('#f-fecha').value || todayStr();
+  if (!monto || monto <= 0) { showToast('Ingresa un monto válido'); return; }
+
+  const btn = $('#submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Guardando…';
+
+  const { data, error } = await supabase.from('movimientos').insert({
+    tipo: currentTipo,
+    categoria: currentCat,
+    descripcion: descripcion || currentCat,
+    monto: monto,
+    fecha: fecha
+  }).select();
+
+  btn.disabled = false;
+  btn.textContent = 'Guardar movimiento';
+
+  if (error) { console.error(error); showToast('Error al guardar'); return; }
+  if (data && data[0]) movimientos.unshift(data[0]);
+  render();
+  closeSheet();
+  showToast('Movimiento guardado');
+});
+
+// Receipt scanning via Claude vision
+$('#scan-btn').addEventListener('click', () => $('#camera-input').click());
+$('#camera-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const scanBtn = $('#scan-btn');
+  scanBtn.classList.add('busy');
+  scanBtn.innerHTML = '<span class="spinner"></span> Leyendo factura…';
+
+  try {
+    const base64 = await fileToBase64(file);
+    const mediaType = file.type || 'image/jpeg';
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+            { type: 'text', text: 'Esta es una foto de una factura o recibo de un gasto. Responde ÚNICAMENTE con un objeto JSON, sin texto adicional ni backticks, con este formato exacto: {"monto": <numero, solo el total final, sin simbolos>, "descripcion": "<breve, ej. nombre del comercio o concepto>", "categoria": "<una de: Hosting/Dominio, Software, Comida, Transporte, Herramientas, Otro>"}. Si no puedes leer algún dato, usa tu mejor estimación razonable.' }
+          ]
+        }]
+      })
+    });
+
+    const result = await response.json();
+    const textBlock = (result.content || []).find(b => b.type === 'text');
+    if (!textBlock) throw new Error('Sin respuesta de texto');
+    const clean = textBlock.text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    currentTipo = 'gasto';
+    document.querySelectorAll('.type-toggle button').forEach(b => b.classList.remove('active'));
+    document.querySelector('.type-toggle button[data-tipo="gasto"]').classList.add('active');
+
+    $('#f-monto').value = parsed.monto || '';
+    $('#f-desc').value = parsed.descripcion || '';
+    currentCat = CATS_GASTO.includes(parsed.categoria) ? parsed.categoria : 'Otro';
+    renderChips();
+    showToast('Factura leída — revisa y guarda');
+  } catch (err) {
+    console.error(err);
+    showToast('No pude leer la factura, ingrésala a mano');
+  } finally {
+    scanBtn.classList.remove('busy');
+    scanBtn.textContent = '📷 Escanear factura';
+    e.target.value = '';
+  }
+});
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Realtime sync
+supabase
+  .channel('movimientos-realtime')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'movimientos' }, () => {
+    fetchMovimientos();
+  })
+  .subscribe();
+
+fetchMovimientos();
+</script>
+</body>
+</html>
